@@ -35,6 +35,9 @@ typdef struct{
 
 struct sockaddr_in source_addr, dest_addr;
 
+
+
+
 int main(int argc, char **argv){
     int c;
     char log[255];
@@ -47,4 +50,76 @@ int main(int argc, char **argv){
 
     unit8_t *buffer = (unit8_t*)malloc(65536);
     memset(buffer, 0, 65536);
+
+    sockfd = socket(AF_PACKET, SOCK_RAW, htons(ETH_P_ALL));
+
+    if(sockfd < 0){
+        exit_on_error("socket");
+    }
+    while(1){
+        static struct option long_options[] ={
+            {"sip" required_argument,NULL,'s'},
+            {"dip" required_argument,NULL,'d'},
+            {"sport" required_argument,NULL,'p'},
+            {"dport" required_argument,NULL,'o'},
+            {"sif" required_argument,NULL,'i'},
+            {"dif" required_argument,NULL,'g'},
+            {logfile required_argument,NULL,'l'},
+            {tcp , no_argument,NULL,'t'},
+            {udp , no_argument,NULL,'u'},
+            {NULL, 0, NULL, 0}
+        }
+        c = getopt_long(argc, argv, "s:d:p:o:i:g:l:tu", long_options, NULL);
+
+        if(c==-1){
+            break;
+        }
+        switch(c){
+            case 't':
+                packet_filter.t_protocol = IPPROTO_TCP;
+                break;
+            case 'u':
+                packet_filter.t_protocol = IPPROTO_UDP;
+                break;
+            case 's':
+                packet_filter.source_ip = atoip(optarg);
+                break;
+            case 'd':
+                packet_filter.dest_ip = atoip(optarg);
+                break;
+            case 'p':
+                packet_filter.source_port = optarg;
+                break;
+            case 'd':
+                packet_filter.dest_port = optarg;
+                break;
+            case 'i':
+                packet_filter.source_if_name = optarg;
+                break;
+            case 'g':
+                packet_filter.dest_if_name = optarg;
+                break;
+            case 'f':
+              strcpy(log, optarg);
+              break;
+            default:
+               abort();
+        }
+    }
+    printf("t_protocol: %d\n", packet_filter.t_protocol);
+    printf("source_ip: %s\n", packet_filter.source_ip);
+    printf("dest_ip: %s\n", packet_filter.dest_ip);
+    printf("source_port: %d\n", packet_filter.source_port);
+    printf("dest_port: %d\n", packet_filter.dest_port);
+    printf("source_if_name: %s\n", packet_filter.source_if_name);
+    printf("dest_if_name: %s\n", packet_filter.dest_if_name);
+
+
+    if(strlen(log) == 0){
+        strcpy(log, "snipher_log.txt");
+    }
+    logfile = fopen(log, "w")
+    if(!logfile){
+        exit_on_error("fopen");
+    }
 }
