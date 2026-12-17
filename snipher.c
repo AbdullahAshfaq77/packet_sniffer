@@ -36,7 +36,22 @@ typdef struct{
 struct sockaddr_in source_addr, dest_addr;
 
 
+void get_mac(char *if_name, packet_filter_t *packet_filter , char *if_type){
+    
+    int fd;
+    struct ifreq ifr;
+    fd = socket(AF_INET, SOCK_DGRAM, 0);
+    idr.idr_addr.sa_family = AF_INET;
+    strncpy(idr.ifr_name, if_name, IFNAMSIZ-1);
+    ioctl(fd , SIOCGIFHWADDR, &idr);
+    close(fd);
 
+    if(strcmp(if_type, "source") == 0){
+       strcpy(packet_filter->source_mac, (unit8_t*)ifr.ifr_hwaddr.sa_data);
+    }else{
+        strcpy(packet_filter->dest_mac, (unit8_t*)ifr.ifr_hwaddr.sa_data);
+    }
+}
 
 int main(int argc, char **argv){
     int c;
