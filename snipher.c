@@ -53,6 +53,56 @@ void get_mac(char *if_name, packet_filter_t *packet_filter , char *if_type){
     }
 }
 
+
+unit8_t maccmp(unit8_t *mac1 , unit8_t *mac2){
+    for(int i=0; i<6; i++){
+        if(mac1[i] != mac2[i]){
+            return 0;
+        }
+    }
+    return 1;
+}
+
+unit8_t filter_ip(packet_filter_t *filter){
+    if(filter->source_ip != NULL && strcmp(filter->source_ip, inet_ntoa(source_addr.sin_addr)) != 0){
+        return 0;
+    }
+    if(filter->dest_ip != NULL && strcmp(filter->dest_ip, inet_ntoa(dest_addr.sin_addr)) != 0){
+        return 0;
+    }
+    return 1;
+}
+
+
+void process_packet(unit8_t *buffer,int bufflen, packet_filter_t *packet_filter, FILE*lf){
+    int iphdrlen;
+
+    struct ethhdr *eth  = (struct ethhdr*)(buffer);
+
+    if(ntohs(eth->h_proto !=0x0800)){
+        return;
+    }
+
+    if(packet_filter->source_if_name !=NULL && maccmp(packet_filter->source_mac, eth->h_source)==0){
+        return;
+    }
+    if(packet_filter->dest_if_name !=NULL && maccmp(packet_filter->dest_mac, eth->h_dest)==0){
+        return;
+    }
+
+    struct iphdr *ip = (struct iphdr*)(buffer + sizeof(struct ethhdr));
+    iphrlen = ip->ihl*4;
+
+    memset(&source_addr, 0, sizeof(source_addr));
+    memset(&dest_addr, 0, sizeof(dest_addr));
+    source_addr.sin_addr.s_addr = ip->saddr;
+    dest_addr.sin_addr.s_addr = ip->daddr;
+
+    if(filter_ip(packet_filter)==0){
+        return;
+    }
+}
+
 int main(int argc, char **argv){
     int c;
     char log[255];
@@ -136,5 +186,22 @@ int main(int argc, char **argv){
     logfile = fopen(log, "w")
     if(!logfile){
         exit_on_error("fopen");
+    }
+
+    if(packet_filter.source_if_name !=NULL){
+        get_mac(packet_filter.source_if_name, &packet_filter, "source");
+    }
+    if(packet_filter.dest_if_name !=NULL){
+        get_mac(packet_filter.dest_if_name, &packet_filter, "dest");
+    }
+
+    while(1){
+        saddr_len = sizeof source_addr;
+        bufflen = recvfrom(sockfd, buffer, 65536, 0, &saddr, (socklen_t*)&saddr_len);
+        if(bufflen < 0){
+            exit_on_error("recvfrom");
+        }
+        process_packet(buffer, bufflen, &packet_filter, logfile);
+        fflush(logfile);
     }
 }
