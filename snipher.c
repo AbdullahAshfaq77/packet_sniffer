@@ -101,6 +101,11 @@ void process_packet(unit8_t *buffer,int bufflen, packet_filter_t *packet_filter,
     if(filter_ip(packet_filter)==0){
         return;
     }
+
+    if(packet_filter->t_protocol != 0 && ip->protocol != packet_filter->t_protocol){
+        return;
+
+    }
 }
 
 int main(int argc, char **argv){
